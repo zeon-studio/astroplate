@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import { slug as slugify } from "github-slugger";
 import matter from "gray-matter";
 
 const CONTENT_DEPTH = 2;
@@ -24,10 +25,12 @@ const getData = (folder, groupDepth) => {
       const pathParts = filepath.split(path.sep);
       const slug =
         data.slug ||
-        pathParts
+        filepath
+          .replace(/\.[^/.]+$/, "")
+          .split(path.sep)
           .slice(CONTENT_DEPTH)
-          .join("/")
-          .replace(/\.[^/.]+$/, "");
+          .map((part) => slugify(part))
+          .join("/");
       const group = pathParts[groupDepth];
 
       return {
