@@ -1,3 +1,4 @@
+import { slug as slugify } from "github-slugger";
 import matter from "gray-matter";
 import fs from "node:fs";
 import path from "node:path";
@@ -33,19 +34,21 @@ const getData = (folder, groupDepth, langIndex = 0) => {
           } else {
             const file = fs.readFileSync(filepath, "utf-8");
             const { data, content } = matter(file);
-            const pathParts = filepath.split(path.sep);
 
             let slug;
             if (data.slug) {
               const slugParts = data.slug.split("/");
-              slugParts[0] = BLOG_FOLDER;
-              slug = slugParts.join("/");
+              slug =
+                slugParts.length > 1
+                  ? [BLOG_FOLDER, ...slugParts.slice(1)].join("/")
+                  : `${BLOG_FOLDER}/${data.slug}`;
             } else {
-              slug = pathParts
-                .slice(CONTENT_DEPTH)
-                .join("/")
-                .replace(/\.[^/.]+$/, "");
-              slug = `${BLOG_FOLDER}/${slug.split("/").slice(1).join("/")}`;
+              const slugParts = filepath
+                .replace(/\.[^/.]+$/, "")
+                .split(path.sep)
+                .slice(CONTENT_DEPTH + 1)
+                .map((part) => slugify(part));
+              slug = `${BLOG_FOLDER}/${slugParts.join("/")}`;
             }
             data.slug = slug;
             const group = "blog";
