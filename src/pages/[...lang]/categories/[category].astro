@@ -1,6 +1,5 @@
 ---
 import BlogCard from "@/components/BlogCard.astro";
-import config from "@/config/config.json";
 import Base from "@/layouts/Base.astro";
 import { getSinglePage } from "@/lib/contentParser.astro";
 import { getTaxonomy } from "@/lib/taxonomyParser.astro";
@@ -12,8 +11,6 @@ import PageHeader from "@/partials/PageHeader.astro";
 
 // get all static paths for categories
 export async function getStaticPaths() {
-  const { default_language } = config.settings;
-
   const paths = await Promise.all(
     supportedLang.map(async (lang) => {
       const categories = await getTaxonomy(
@@ -33,22 +30,7 @@ export async function getStaticPaths() {
     })
   );
 
-  // Handle default path (no lang)
-  const defaultCategories = await getTaxonomy(
-    default_language,
-    "categories"
-  );
-  const defaultPaths = defaultCategories.map((category) => ({
-    params: {
-      lang: undefined,
-      category: category,
-    },
-    props: {
-      category,
-    },
-  }));
-
-  return [...paths.flat(), ...defaultPaths];
+  return paths.flat();
 }
 
 const { category, lang } = Astro.params;
