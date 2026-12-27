@@ -3,6 +3,7 @@ import Logo from "@/components/Logo.astro";
 import ThemeSwitcher from "@/components/ThemeSwitcher.astro";
 import config from "@/config/config.json";
 import LanguageSwitcher from "@/helpers/LanguageSwitcher";
+import { withBasePath, withoutBasePath } from "@/lib/utils/basePath";
 import {
   getLangFromUrl,
   getTranslations,
@@ -118,7 +119,7 @@ if (disabledLanguages.includes(lang)) {
           <li class="mt-4 inline-block lg:hidden">
             <a
               class="btn btn-outline-primary btn-sm"
-              href={navigation_button.link}
+              href={withBasePath(navigation_button.link)}
               target={
                 navigation_button.link.startsWith("http") ? "_blank" : "_self"
               }
@@ -148,14 +149,18 @@ if (disabledLanguages.includes(lang)) {
       <ThemeSwitcher className="mr-5" />
 
       {/* Language switcher */}
-      <LanguageSwitcher client:load lang={lang} pathname={pathname} />
+      <LanguageSwitcher
+        client:load
+        lang={lang}
+        pathname={withoutBasePath(pathname)}
+      />
 
       {/* Navigation button */}
       {
         navigation_button.enable && (
           <a
             class="btn btn-outline-primary btn-sm hidden lg:inline-block"
-            href={navigation_button.link}
+            href={withBasePath(navigation_button.link)}
             target={
               navigation_button.link.startsWith("http") ? "_blank" : "_self"
             }

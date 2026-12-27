@@ -65,7 +65,11 @@ const getData = (folder, groupDepth, langIndex = 0) => {
     })
     .flat();
 
-  return getPaths.filter((page) => !page.frontmatter?.draft && page);
+  // same rules as src/lib/contentParser.astro, hidden pages must not be searchable
+  return getPaths.filter(
+    ({ frontmatter }) =>
+      !frontmatter.draft && !(new Date(frontmatter.date || 0) > new Date()),
+  );
 };
 
 try {

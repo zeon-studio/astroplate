@@ -1,72 +1,60 @@
 import fs from "node:fs";
 import path from "node:path";
-import languages from "../src/config/language.json" with { type: "json" };
 
-// Filter out the English language
-const englishLang = languages.filter((item) => item.languageCode === "en");
-const filterLangs = languages.filter((item) => item.languageCode !== "en");
-const contentDir = "src/content";
-const configDir = "src/config";
-const i18nDir = "src/i18n";
+const CONTENT_DIR = "src/content";
+const SCHEMA_DIR = ".sitepins/schema";
+const CONFIG_DIR = "src/config";
+const I18N_DIR = "src/i18n";
+const LANGUAGE_FILE = path.join(CONFIG_DIR, "language.json");
 
-// Update language.json to only include the English language
-fs.writeFileSync(
-  path.join(configDir, "language.json"),
-  JSON.stringify(englishLang, null, 2),
+const readJson = (file) => JSON.parse(fs.readFileSync(file, "utf8"));
+
+const { default_language } = readJson(
+  path.join(CONFIG_DIR, "config.json"),
+).settings;
+const languages = readJson(LANGUAGE_FILE);
+const defaultLanguage = languages.find(
+  ({ languageCode }) => languageCode === default_language,
 );
 
-// Remove content directories for languages other than English
-filterLangs.forEach((lang) => {
-  const langContentDir = path.join(contentDir, lang.contentDir);
-  fs.rm(langContentDir, { recursive: true, force: true }, (err) => {
-    if (err) {
-      console.error(`Error deleting folder ${langContentDir}:`, err);
-      return;
-    }
-    console.log(`Folder ${langContentDir} deleted successfully`);
-  });
-});
+if (!defaultLanguage) {
+  console.error(
+    `[multilang] nothing was changed. The default language "${default_language}" is missing in ${LANGUAGE_FILE}`,
+  );
+  process.exit(1);
+}
 
-// Remove other menu.{lang}.json files except menu.en.json
-fs.readdir(configDir, (err, files) => {
-  if (err) {
-    console.error("Error reading config directory:", err);
-    return;
-  }
+const getSubfolders = (directory) =>
+  fs.existsSync(directory)
+    ? fs
+        .readdirSync(directory, { withFileTypes: true })
+        .filter((entry) => entry.isDirectory())
+        .map((entry) => path.join(directory, entry.name))
+    : [];
 
-  files.forEach((file) => {
-    if (file.startsWith("menu.") && file !== "menu.en.json") {
-      const filePath = path.join(configDir, file);
-      fs.unlink(filePath, (err) => {
-        if (err) {
-          console.error(`Error deleting file ${filePath}:`, err);
-          return;
-        }
-        console.log(`File ${filePath} deleted successfully`);
-      });
-    }
-  });
-});
+const collections = getSubfolders(CONTENT_DIR);
+const schemas = getSubfolders(SCHEMA_DIR);
 
-// Remove other language files from i18n folder except en.json
-fs.readdir(i18nDir, (err, files) => {
-  if (err) {
-    console.error("Error reading i18n directory:", err);
-    return;
-  }
+// everything that belongs to the other languages
+const deletions = languages
+  .filter((language) => language !== defaultLanguage)
+  .flatMap(({ languageCode, contentDir }) => {
+    const folder = contentDir || languageCode;
+    return [
+      ...collections.map((collection) => path.join(collection, folder)),
+      ...schemas.map((schema) => path.join(schema, `${folder}.json`)),
+      path.join(CONFIG_DIR, `menu.${languageCode}.json`),
+      path.join(I18N_DIR, `${languageCode}.json`),
+    ];
+  })
+  .filter((file) => fs.existsSync(file));
 
-  files.forEach((file) => {
-    if (file !== "en.json") {
-      const filePath = path.join(i18nDir, file);
-      fs.unlink(filePath, (err) => {
-        if (err) {
-          console.error(`Error deleting file ${filePath}:`, err);
-          return;
-        }
-        console.log(`File ${filePath} deleted successfully`);
-      });
-    }
-  });
-});
-
-console.log("Cleanup completed.");
+fs.writeFileSync(
+  LANGUAGE_FILE,
+  `${JSON.stringify([defaultLanguage], null, 2)}\n`,
+);
+for (const file of deletions) {
+  fs.rmSync(file, { recursive: true });
+  console.log(`[multilang] deleted ${file}`);
+}
+console.log(`[multilang] done. Only "${default_language}" is left`);

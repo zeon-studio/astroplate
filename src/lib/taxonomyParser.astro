@@ -1,78 +1,23 @@
 ---
-import config from "@/config/config.json";
 import languages from "@/config/language.json";
+import { getSinglePage } from "@/lib/contentParser.astro";
 import { slugify } from "@/lib/utils/textConverter";
 
-import { getCollection } from "astro:content";
+// get all taxonomies from frontmatter
+export const getAllTaxonomy = async (
+  lang: string | undefined,
+  name: string,
+): Promise<string[]> => {
+  // unknown languages fall back to the default one
+  const isLanguage = languages.some((l) => l.languageCode === lang);
+  const posts = await getSinglePage("blog", isLanguage ? lang : undefined);
+  return posts.flatMap((post: any) =>
+    post.data[name].map((item: string) => slugify(item)),
+  );
+};
 
 // get taxonomy from frontmatter
-export const getTaxonomy = async (collection: string, name: string) => {
-  const { default_language } = config.settings;
-
-  const language = languages.find((l) => l.languageCode === collection);
-
-  let actualCollection = default_language;
-  if (language) {
-    actualCollection = language.contentDir;
-  } else {
-    const defaultLanguageMatch = languages.find(
-      (l) => l.languageCode === default_language
-    );
-    if (defaultLanguageMatch) {
-      actualCollection = defaultLanguageMatch.contentDir;
-    }
-  }
-
-  const singlePages = await getCollection(
-    "blog",
-    ({ id }: any) => {
-      return id.startsWith(actualCollection) && !id.endsWith("-index");
-    }
-  );
-  const taxonomyPages = singlePages.map((page: any) => page.data[name]);
-  let taxonomies: string[] = [];
-  for (let i = 0; i < taxonomyPages.length; i++) {
-    const categoryArray = taxonomyPages[i];
-    for (let j = 0; j < categoryArray.length; j++) {
-      taxonomies.push(slugify(categoryArray[j]));
-    }
-  }
-  const taxonomy = [...new Set(taxonomies)];
-  return taxonomy;
-};
-
-// get all taxonomies from frontmatter
-export const getAllTaxonomy = async (collection: string, name: string) => {
-  const { default_language } = config.settings;
-
-  const language = languages.find((l) => l.languageCode === collection);
-
-  let actualCollection = default_language;
-  if (language) {
-    actualCollection = language.contentDir;
-  } else {
-    const defaultLanguageMatch = languages.find(
-      (l) => l.languageCode === default_language
-    );
-    if (defaultLanguageMatch) {
-      actualCollection = defaultLanguageMatch.contentDir;
-    }
-  }
-
-  const singlePages = await getCollection(
-    "blog",
-    ({ id }: any) => {
-      return id.startsWith(actualCollection) && !id.endsWith("-index");
-    }
-  );
-  const taxonomyPages = singlePages.map((page: any) => page.data[name]);
-  let taxonomies: string[] = [];
-  for (let i = 0; i < taxonomyPages.length; i++) {
-    const categoryArray = taxonomyPages[i];
-    for (let j = 0; j < categoryArray.length; j++) {
-      taxonomies.push(slugify(categoryArray[j]));
-    }
-  }
-  return taxonomies;
-};
+export const getTaxonomy = async (lang: string | undefined, name: string) => [
+  ...new Set(await getAllTaxonomy(lang, name)),
+];
 ---

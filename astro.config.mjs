@@ -11,6 +11,9 @@ import sharp from "sharp";
 import config from "./src/config/config.json";
 import languagesJSON from "./src/config/language.json";
 import theme from "./src/config/theme.json";
+import rehypeBasePath from "./src/lib/utils/rehypeBasePath.js";
+
+const basePath = (config.site.base_path || "").replace(/\/+$/, "");
 
 const { default_language } = config.settings;
 
@@ -89,6 +92,7 @@ export default defineConfig({
         remarkToc,
         [remarkCollapse, { test: "Table of contents" }],
       ],
+      rehypePlugins: basePath ? [[rehypeBasePath, basePath]] : [],
     }),
     shikiConfig: { theme: "one-dark-pro", wrap: true },
   },

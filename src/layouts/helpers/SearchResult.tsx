@@ -1,3 +1,4 @@
+import { withBasePath } from "@/lib/utils/basePath";
 import { slugSelector } from "@/lib/utils/languageParser";
 import { plainify, titleify } from "@/lib/utils/textConverter";
 import React from "react";
@@ -152,7 +153,7 @@ const SearchResult = ({
                     {item.frontmatter.image && (
                       <div className="search-result-item-image">
                         <img
-                          src={item.frontmatter.image}
+                          src={withBasePath(item.frontmatter.image)}
                           alt={item.frontmatter.title}
                           width={100}
                           height={100}

@@ -1,3 +1,4 @@
+import { withBasePath } from "@/lib/utils/basePath";
 import config from "@/config/config.json";
 import languages from "@/config/language.json";
 import React from "react";
@@ -35,15 +36,18 @@ const LanguageSwitcher = ({
           const selectedLang = e.target.value;
           let newPath;
           const baseUrl = window.location.origin;
+          const path = removeTrailingSlash(
+            pathname.replace(`/${lang}`, ""),
+          );
 
           if (selectedLang === default_language) {
             if (default_language_in_subdir) {
-              newPath = `${baseUrl}/${default_language}${removeTrailingSlash(pathname.replace(`/${lang}`, ""))}`;
+              newPath = `${baseUrl}${withBasePath(`/${default_language}${path}`)}`;
             } else {
-              newPath = `${baseUrl}${removeTrailingSlash(pathname.replace(`/${lang}`, ""))}`;
+              newPath = `${baseUrl}${withBasePath(path || "/")}`;
             }
           } else {
-            newPath = `/${selectedLang}${removeTrailingSlash(pathname.replace(`/${lang}`, ""))}`;
+            newPath = withBasePath(`/${selectedLang}${path}`);
           }
 
           window.location.href = newPath;

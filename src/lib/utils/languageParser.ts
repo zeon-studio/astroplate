@@ -1,5 +1,6 @@
 import config from "../../config/config.json";
 import languagesJSON from "../../config/language.json";
+import { withBasePath, withoutBasePath } from "./basePath";
 const { default_language } = config.settings;
 
 const locales: { [key: string]: any } = {};
@@ -21,7 +22,7 @@ const languages = Object.keys(locales);
 export { languages, locales };
 
 export function getLangFromUrl(url: URL): string {
-  const [, lang] = url.pathname.split("/");
+  const [, lang] = withoutBasePath(url.pathname).split("/");
   if (locales.hasOwnProperty(lang)) {
     return lang;
   }
@@ -111,5 +112,5 @@ export const slugSelector = (url: string, lang: string) => {
     }
   }
 
-  return constructedUrl;
+  return withBasePath(constructedUrl);
 };

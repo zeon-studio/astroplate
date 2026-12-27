@@ -1,10 +1,12 @@
 ---
+import { withBasePath, withoutBasePath } from "@/lib/utils/basePath";
 import { supportedLang } from "@/lib/utils/languageParser";
 import { humanize } from "@/lib/utils/textConverter";
 
 const { className }: { className?: string } = Astro.props;
 
-const paths = Astro.url.pathname.split("/").filter((x) => x);
+const pathname = withoutBasePath(Astro.url.pathname);
+const paths = pathname.split("/").filter((x) => x);
 
 let lang = "";
 if (supportedLang.includes(paths[0])) {
@@ -18,9 +20,7 @@ let parts = [
     label: "Home",
     href: baseHref,
     "aria-label":
-      Astro.url.pathname === baseHref || Astro.url.pathname === `${baseHref}/`
-        ? "page"
-        : undefined,
+      pathname === baseHref || pathname === `${baseHref}/` ? "page" : undefined,
   },
 ];
 
@@ -30,7 +30,7 @@ paths.forEach((label: string, i: number) => {
     parts.push({
       label: humanize(label.replace(".html", "").replace(/[-_]/g, " ")) || "",
       href,
-      "aria-label": Astro.url.pathname === href ? "page" : undefined,
+      "aria-label": pathname === href ? "page" : undefined,
     });
 });
 ---
@@ -38,11 +38,15 @@ paths.forEach((label: string, i: number) => {
 <nav aria-label="Breadcrumb" class={className}>
   <ol class="inline-flex" role="list">
     {
-      parts.map(({ label, ...attrs }, index) => (
+      parts.map(({ label, href, ...attrs }, index) => (
         <li class="mx-1 capitalize" role="listitem">
           {index > 0 && <span class="inline-block mr-1">/</span>}
           {index !== parts.length - 1 ? (
-            <a class="text-primary dark:text-darkmode-primary" {...attrs}>
+            <a
+              class="text-primary dark:text-darkmode-primary"
+              href={withBasePath(href)}
+              {...attrs}
+            >
               {label}
             </a>
           ) : (
