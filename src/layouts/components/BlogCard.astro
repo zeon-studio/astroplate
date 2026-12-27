@@ -1,5 +1,6 @@
 ---
 import config from "@/config/config.json";
+import { withBasePath } from "@/lib/utils/basePath";
 import dateFormat from "@/lib/utils/dateFormat";
 import { humanize, plainify, slugify } from "@/lib/utils/textConverter";
 import { FaRegFolder, FaRegUserCircle } from "react-icons/fa";
@@ -27,13 +28,13 @@ const { title, image, date, author, categories } = data.data;
     )
   }
   <h4 class="mb-3">
-    <a href={`/${blog_folder}/${data.id}`}>
+    <a href={withBasePath(`/${blog_folder}/${data.id}`)}>
       {title}
     </a>
   </h4>
   <ul class="mb-4">
     <li class="mr-4 inline-block">
-      <a href={`/authors/${slugify(author)}`}>
+      <a href={withBasePath(`/authors/${slugify(author)}`)}>
         <FaRegUserCircle className={"mr-2 -mt-1 inline-block"} />
         {humanize(author)}
       </a>
@@ -42,7 +43,7 @@ const { title, image, date, author, categories } = data.data;
       <FaRegFolder className={"mr-2 -mt-1 inline-block"} />
       {
         categories.map((category: string, index: number) => (
-          <a href={`/categories/${slugify(category)}`}>
+          <a href={withBasePath(`/categories/${slugify(category)}`)}>
             {humanize(category)}
             {index !== categories.length - 1 && ","}
           </a>
@@ -52,7 +53,10 @@ const { title, image, date, author, categories } = data.data;
     {date && <li class="inline-block">{dateFormat(date)}</li>}
   </ul>
   <p class="mb-6">{plainify(data.body?.slice(0, Number(summary_length)))}</p>
-  <a class="btn btn-outline-primary btn-sm" href={`/${blog_folder}/${data.id}`}>
+  <a
+    class="btn btn-outline-primary btn-sm"
+    href={withBasePath(`/${blog_folder}/${data.id}`)}
+  >
     read more
   </a>
 </div>

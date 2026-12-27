@@ -10,6 +10,9 @@ import remarkToc from "remark-toc";
 import sharp from "sharp";
 import config from "./src/config/config.json";
 import theme from "./src/config/theme.json";
+import rehypeBasePath from "./src/lib/utils/rehypeBasePath.js";
+
+const basePath = (config.site.base_path || "").replace(/\/+$/, "");
 
 
 // Helper to parse font string format: "FontName:wght@400;500;600;700"
@@ -80,6 +83,7 @@ export default defineConfig({
         remarkToc,
         [remarkCollapse, { test: "Table of contents" }],
       ],
+      rehypePlugins: basePath ? [[rehypeBasePath, basePath]] : [],
     }),
     shikiConfig: { theme: "one-dark-pro", wrap: true },
   },

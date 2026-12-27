@@ -3,6 +3,7 @@ import Logo from "@/components/Logo.astro";
 import ThemeSwitcher from "@/components/ThemeSwitcher.astro";
 import config from "@/config/config.json";
 import menu from "@/config/menu.json";
+import { withBasePath, withoutBasePath } from "@/lib/utils/basePath";
 import { IoSearch } from "react-icons/io5";
 
 export interface ChildNavigationLink {
@@ -19,7 +20,7 @@ export interface NavigationLink {
 
 const { main }: { main: NavigationLink[] } = menu;
 const { navigation_button, settings } = config;
-const { pathname } = Astro.url;
+const pathname = withoutBasePath(Astro.url.pathname);
 ---
 
 <header class={`header z-30 ${settings.sticky_header && "sticky top-0"}`}>
@@ -80,7 +81,7 @@ const { pathname } = Astro.url;
                   {menu.children?.map((child) => (
                     <li class="nav-dropdown-item">
                       <a
-                        href={child.url}
+                        href={withBasePath(child.url)}
                         aria-label={child.name}
                         class={`nav-dropdown-link block ${
                           (pathname === `${child.url}/` ||
@@ -97,7 +98,7 @@ const { pathname } = Astro.url;
             ) : (
               <li class="nav-item">
                 <a
-                  href={menu.url}
+                  href={withBasePath(menu.url)}
                   class={`nav-link block ${
                     (pathname === `${menu.url}/` || pathname === menu.url) &&
                     "active"
@@ -115,7 +116,7 @@ const { pathname } = Astro.url;
           <li class="mt-4 inline-block lg:hidden">
             <a
               class="btn btn-outline-primary btn-sm"
-              href={navigation_button.link}
+              href={withBasePath(navigation_button.link)}
               target={
                 navigation_button.link.startsWith("http") ? "_blank" : "_self"
               }
@@ -144,7 +145,7 @@ const { pathname } = Astro.url;
         navigation_button.enable && (
           <a
             class="btn btn-outline-primary btn-sm hidden lg:inline-block"
-            href={navigation_button.link}
+            href={withBasePath(navigation_button.link)}
             target={
               navigation_button.link.startsWith("http") ? "_blank" : "_self"
             }

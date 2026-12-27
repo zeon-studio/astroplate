@@ -444,7 +444,7 @@ function stopTempServer(serverHandle) {
  * URL paths. Dynamic routes ([slug].astro) and the api/ folder are excluded
  * since they either already have HTML files or are API-only.
  */
-function discoverSsrPageRoutes(srcPagesDir, basePath) {
+function discoverSsrPageRoutes(srcPagesDir) {
   if (!fs.existsSync(srcPagesDir)) return [];
 
   const routes = [];
@@ -484,7 +484,7 @@ function discoverSsrPageRoutes(srcPagesDir, basePath) {
     }
   }
 
-  scanDir(srcPagesDir, basePath === "/" ? "" : basePath.replace(/\/$/, ""));
+  scanDir(srcPagesDir, "");
 
   return [...new Set(routes)].sort();
 }
@@ -616,8 +616,9 @@ async function generateLlmsFiles() {
     `📂 Output mode: ${isSSR ? "SSR (dist/client)" : "Static (dist)"}`,
   );
 
-  const siteUrl = config.site.base_url.replace(/\/$/, "");
-  const basePath = (config.site.base_path || "/").replace(/\/$/, "") || "/";
+  // paths in dist/ don't contain the base path, so keep it in the site URL
+  const basePath = (config.site.base_path || "").replace(/\/+$/, "");
+  const siteUrl = config.site.base_url.replace(/\/$/, "") + basePath;
   const siteName = config.site.title;
   const siteDescription = config.metadata?.meta_description || "";
 
@@ -679,7 +680,7 @@ async function generateLlmsFiles() {
   // ── Step 2: Fetch SSR-only pages ───────────────────────────────────────
   if (isSSR) {
     const srcPagesDir = path.join(__dirname, "../src/pages");
-    const ssrRoutes = discoverSsrPageRoutes(srcPagesDir, basePath);
+    const ssrRoutes = discoverSsrPageRoutes(srcPagesDir);
     const missingRoutes = ssrRoutes
       .filter((r) =>
         isDefaultLanguagePath(
@@ -708,7 +709,7 @@ async function generateLlmsFiles() {
       } else {
         tempServerHandle = await startTempServer(distFolder);
         if (tempServerHandle) {
-          fetchBase = tempServerHandle.baseUrl;
+          fetchBase = tempServerHandle.baseUrl + basePath;
         } else {
           console.log(
             "   ⚠️  No server available. SSR pages will be skipped.\n" +

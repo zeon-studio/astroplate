@@ -1,4 +1,5 @@
 ---
+import { withBasePath } from "@/lib/utils/basePath";
 import Base from "@/layouts/Base.astro";
 ---
 
@@ -19,7 +20,9 @@ import Base from "@/layouts/Base.astro";
               changed, or is temporarily unavailable.
             </p>
           </div>
-          <a href="/" class="btn btn-primary mt-8">Back to home</a>
+          <a href={withBasePath("/")} class="btn btn-primary mt-8"
+            >Back to home</a
+          >
         </div>
       </div>
     </div>

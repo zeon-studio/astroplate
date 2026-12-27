@@ -1,3 +1,4 @@
+import { withBasePath } from "@/lib/utils/basePath";
 import { plainify, titleify } from "@/lib/utils/textConverter";
 import React from "react";
 
@@ -146,14 +147,14 @@ const SearchResult = ({
                     {item.frontmatter.image && (
                       <div className="search-result-item-image">
                         <img
-                          src={item.frontmatter.image}
+                          src={withBasePath(item.frontmatter.image)}
                           alt={item.frontmatter.title}
                         />
                       </div>
                     )}
                     <div className="search-result-item-body">
                       <a
-                        href={`/${item.slug}`}
+                        href={withBasePath(`/${item.slug}`)}
                         className="search-result-item-title search-result-item-link"
                       >
                         {matchUnderline(item.frontmatter.title, searchString)}

@@ -1,3 +1,4 @@
+import { withBasePath } from "@/lib/utils/basePath";
 import React from "react";
 
 const Button = ({
@@ -13,7 +14,7 @@ const Button = ({
 }) => {
   return (
     <a
-      href={link}
+      href={withBasePath(link)}
       target={link.startsWith("http") ? "_blank" : "_self"}
       rel={`noopener noreferrer ${
         rel ? (rel === "follow" ? "" : rel) : "nofollow"

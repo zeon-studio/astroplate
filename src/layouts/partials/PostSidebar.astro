@@ -1,4 +1,5 @@
 ---
+import { withBasePath } from "@/lib/utils/basePath";
 import { humanize } from "@/lib/utils/textConverter";
 
 const { tags, categories, allCategories } = Astro.props;
@@ -19,7 +20,7 @@ const { tags, categories, allCategories } = Astro.props;
               <li>
                 <a
                   class="flex justify-between hover:text-primary dark:hover:text-darkmode-primary"
-                  href={`/categories/${category}`}
+                  href={withBasePath(`/categories/${category}`)}
                 >
                   {humanize(category)} <span>({count})</span>
                 </a>
@@ -41,7 +42,7 @@ const { tags, categories, allCategories } = Astro.props;
               <li class="inline-block">
                 <a
                   class="m-1 block rounded bg-white px-3 py-1 hover:bg-primary hover:text-white dark:bg-darkmode-body dark:hover:bg-darkmode-primary dark:hover:text-text-dark"
-                  href={`/tags/${tag}`}
+                  href={withBasePath(`/tags/${tag}`)}
                 >
                   {humanize(tag)}
                 </a>
