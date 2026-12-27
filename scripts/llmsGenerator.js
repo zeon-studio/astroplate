@@ -154,6 +154,9 @@ function getLanguageFallback() {
     defaultLanguage = config.settings?.default_language || "";
     defaultLanguageInSubdir =
       config.settings?.default_language_in_subdir === true;
+    languages = languages.filter(
+      (lang) => !config.settings?.disable_languages?.includes(lang),
+    );
   } catch {
     // ignore
   }
@@ -161,27 +164,23 @@ function getLanguageFallback() {
   return { languages, defaultLanguage, defaultLanguageInSubdir };
 }
 
-function isDefaultLanguagePath(
-  urlPath,
-  languages,
-  defaultLanguage,
-  defaultInSubdir,
-) {
-  if (!languages.length || !defaultLanguage) return true;
+/**
+ * AI agents understand every language, so only one is generated: English, or
+ * the default language when there is no English.
+ */
+function getLlmsLanguage(languages, defaultLanguage, defaultInSubdir) {
+  const language = languages.includes("en") ? "en" : defaultLanguage;
+  const isPrefixed = language !== defaultLanguage || defaultInSubdir;
+  return { language, prefix: isPrefixed ? `/${language}` : "" };
+}
 
-  const parts = urlPath.split("/").filter(Boolean);
-  const firstPart = parts[0];
+function isLlmsLanguagePath(urlPath, languages, { language, prefix }) {
+  if (!languages.length || !language) return true;
 
-  const isLangPrefixed = languages.includes(firstPart);
+  const firstPart = urlPath.split("/").filter(Boolean)[0];
 
-  if (defaultInSubdir) {
-    // Only keep paths explicitly prefixed with the default language
-    return firstPart === defaultLanguage;
-  }
-
-  // defaultInSubdir is false: default language lives at root.
-  // Keep only non-prefixed paths.
-  return !isLangPrefixed;
+  // Without a prefix the language lives at root, next to the prefixed ones
+  return prefix ? firstPart === language : !languages.includes(firstPart);
 }
 
 // ─── Path helpers ─────────────────────────────────────────────────────────────
@@ -512,6 +511,7 @@ function generateLlmsTxtContent(
   siteName,
   siteDescription,
   generateIndividualMd,
+  languagePrefix,
 ) {
   let content = `# ${siteName}\n\n`;
 
@@ -524,7 +524,10 @@ function generateLlmsTxtContent(
 
   const grouped = {};
   pages.forEach((page) => {
-    const parts = page.urlPath.split("/").filter(Boolean);
+    const parts = page.urlPath
+      .slice(languagePrefix.length)
+      .split("/")
+      .filter(Boolean);
     const group = parts.length === 0 ? "Home" : parts[0];
 
     if (!grouped[group]) grouped[group] = [];
@@ -599,7 +602,11 @@ async function generateLlmsFiles() {
 
   const languages = astroI18n?.locales || fallback.languages;
   const defaultLanguage = astroI18n?.defaultLocale || fallback.defaultLanguage;
-  const defaultLanguageInSubdir = fallback.defaultLanguageInSubdir;
+  const llmsLanguage = getLlmsLanguage(
+    languages,
+    defaultLanguage,
+    fallback.defaultLanguageInSubdir,
+  );
 
   const distFolder = path.join(__dirname, "../dist");
 
@@ -642,15 +649,8 @@ async function generateLlmsFiles() {
         continue;
       }
 
-      if (
-        !isDefaultLanguagePath(
-          urlPath,
-          languages,
-          defaultLanguage,
-          defaultLanguageInSubdir,
-        )
-      ) {
-        console.log(`   ⤷ Skipping non-default language: ${urlPath}`);
+      if (!isLlmsLanguagePath(urlPath, languages, llmsLanguage)) {
+        console.log(`   ⤷ Skipping other language: ${urlPath}`);
         continue;
       }
 
@@ -681,14 +681,7 @@ async function generateLlmsFiles() {
     const srcPagesDir = path.join(__dirname, "../src/pages");
     const ssrRoutes = discoverSsrPageRoutes(srcPagesDir, basePath);
     const missingRoutes = ssrRoutes
-      .filter((r) =>
-        isDefaultLanguagePath(
-          r,
-          languages,
-          defaultLanguage,
-          defaultLanguageInSubdir,
-        ),
-      )
+      .filter((r) => isLlmsLanguagePath(r, languages, llmsLanguage))
       .filter((r) => !seenPaths.has(r));
 
     if (missingRoutes.length === 0) {
@@ -762,7 +755,7 @@ async function generateLlmsFiles() {
   if (llms.generate_individual_md) {
     console.log("📝 Generating individual .md files...");
 
-    // Remove stale .md files from previous runs (e.g. non-default languages)
+    // Remove stale .md files from previous runs (e.g. other languages)
     function deleteStaleMdFiles(dir) {
       if (!fs.existsSync(dir)) return;
       const entries = fs.readdirSync(dir, { withFileTypes: true });
@@ -807,6 +800,7 @@ async function generateLlmsFiles() {
       siteName,
       siteDescription,
       llms.generate_individual_md,
+      llmsLanguage.prefix,
     );
     const llmsTxtPath = path.join(clientDir, "llms.txt");
 

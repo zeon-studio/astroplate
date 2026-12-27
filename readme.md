@@ -98,6 +98,8 @@ After build, this project can generate LLM-friendly files from your `dist` HTML:
 - `llms-full.txt` (full combined content)
 - optional per-page Markdown files
 
+Only one language is generated, since AI agents understand all of them: English, or the default language when there is no `en`.
+
 Use one of these ways:
 
 ```bash
